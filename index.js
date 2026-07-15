@@ -62,7 +62,6 @@ app.post('/login', (req, res) => {
   });
 });
 
-// Görevleri listele (sadece giriş yapan kullanıcının kendi görevleri)
 app.get('/todos', verifyToken, (req, res) => {
   db.all('SELECT * FROM todos WHERE user_id = ?', [req.userId], (err, rows) => {
     if (err) {
@@ -72,27 +71,25 @@ app.get('/todos', verifyToken, (req, res) => {
   });
 });
 
-// Yeni görev ekle
 app.post('/todos', verifyToken, (req, res) => {
-  const { text } = req.body;
+  const { text, due_date } = req.body;
 
   if (!text) {
     return res.status(400).json({ error: 'Görev metni zorunlu' });
   }
 
   db.run(
-    'INSERT INTO todos (user_id, text, done) VALUES (?, ?, 0)',
-    [req.userId, text],
+    'INSERT INTO todos (user_id, text, done, due_date) VALUES (?, ?, 0, ?)',
+    [req.userId, text, due_date || null],
     function (err) {
       if (err) {
         return res.status(500).json({ error: 'Görev eklenemedi' });
       }
-      res.json({ id: this.lastID, user_id: req.userId, text, done: 0 });
+      res.json({ id: this.lastID, user_id: req.userId, text, done: 0, due_date: due_date || null });
     }
   );
 });
 
-// Görevi tamamlandı/tamamlanmadı yap
 app.put('/todos/:id', verifyToken, (req, res) => {
   const { done } = req.body;
 
@@ -108,7 +105,6 @@ app.put('/todos/:id', verifyToken, (req, res) => {
   );
 });
 
-// Görev sil
 app.delete('/todos/:id', verifyToken, (req, res) => {
   db.run(
     'DELETE FROM todos WHERE id = ? AND user_id = ?',

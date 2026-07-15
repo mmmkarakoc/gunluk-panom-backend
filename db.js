@@ -22,8 +22,20 @@ db.run(`
     user_id INTEGER NOT NULL,
     text TEXT NOT NULL,
     done INTEGER DEFAULT 0,
+    due_date TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id)
   )
 `);
+
+db.all("PRAGMA table_info(todos)", (err, columns) => {
+  if (err) return console.error(err);
+  const hasDueDate = columns.some((col) => col.name === 'due_date');
+  if (!hasDueDate) {
+    db.run('ALTER TABLE todos ADD COLUMN due_date TEXT', (err) => {
+      if (err) console.error('due_date eklenemedi:', err);
+      else console.log('due_date sütunu eklendi');
+    });
+  }
+});
 
 module.exports = db;
